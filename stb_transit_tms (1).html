@@ -1,0 +1,1151 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STB Transit – TMS</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f4f5f7;
+    --surface: #ffffff;
+    --surface2: #f0f2f5;
+    --border: #e2e5ea;
+    --accent: #c8830a;
+    --accent2: #2563eb;
+    --accent3: #16a34a;
+    --danger: #dc2626;
+    --text: #111827;
+    --muted: #6b7280;
+    --semi: #d97706;
+    --porteur: #2563eb;
+    --convoi: #7c3aed;
+    --status-planned: #2563eb;
+    --status-inprogress: #16a34a;
+    --status-done: #6b7280;
+    --status-litige: #dc2626;
+    --sidebar-w: 220px;
+    --header-h: 56px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; font-family: 'Plus Jakarta Sans', sans-serif; background: var(--bg); color: var(--text); overflow: hidden; }
+
+  /* ─── LAYOUT ─── */
+  #app { display: flex; height: 100vh; }
+  #sidebar { width: var(--sidebar-w); background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; flex-shrink: 0; z-index: 10; box-shadow: 1px 0 4px rgba(0,0,0,.04); }
+  #main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+  #topbar { height: var(--header-h); background: var(--surface); border-bottom: 1px solid var(--border); display: flex; align-items: center; padding: 0 24px; gap: 16px; flex-shrink: 0; box-shadow: 0 1px 4px rgba(0,0,0,.04); }
+  #content { flex: 1; overflow-y: auto; padding: 24px; }
+
+  /* ─── SIDEBAR ─── */
+  .brand { padding: 18px 20px; border-bottom: 1px solid var(--border); }
+  .brand-name { font-family: 'Manrope', sans-serif; font-weight: 800; font-size: 18px; color: var(--text); letter-spacing: -0.3px; }
+  .brand-sub { font-size: 10px; color: var(--accent); text-transform: uppercase; letter-spacing: 2px; }
+
+  .user-badge { padding: 12px 14px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; background: var(--surface2); }
+  .avatar { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0; }
+  .user-info { flex: 1; min-width: 0; }
+  .user-name { font-size: 13px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .user-role { font-size: 11px; color: var(--muted); }
+
+  nav { padding: 12px 10px; flex: 1; overflow-y: auto; }
+  .nav-section { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 1.5px; padding: 10px 10px 4px; font-weight: 600; }
+  .nav-item { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 8px; cursor: pointer; font-size: 13px; color: var(--muted); transition: all .15s; margin-bottom: 2px; font-weight: 500; }
+  .nav-item:hover { background: var(--surface2); color: var(--text); }
+  .nav-item.active { background: rgba(200,131,10,.1); color: var(--accent); font-weight: 600; }
+  .nav-item svg { flex-shrink: 0; opacity: .7; }
+  .nav-item.active svg { opacity: 1; }
+
+  .role-switcher { padding: 14px 12px; border-top: 1px solid var(--border); background: var(--surface2); }
+  .role-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 8px; padding: 0 4px; font-weight: 600; display: block; }
+  .role-btn { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 12px; font-weight: 500; font-family: inherit; cursor: pointer; text-align: left; margin-bottom: 5px; transition: all .15s; }
+  .role-btn:last-child { margin-bottom: 0; }
+  .role-btn:hover { border-color: var(--accent); color: var(--accent); background: rgba(200,131,10,.04); }
+  .role-btn.active { border-color: var(--accent); background: rgba(200,131,10,.08); color: var(--accent); font-weight: 600; }
+
+  /* ─── TOPBAR ─── */
+  .page-title { font-family: 'Manrope', sans-serif; font-weight: 700; font-size: 18px; flex: 1; }
+  .topbar-actions { display: flex; gap: 8px; align-items: center; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 8px; font-size: 13px; font-family: inherit; font-weight: 500; cursor: pointer; border: none; transition: all .15s; }
+  .btn-primary { background: var(--accent); color: #ffffff; }
+  .btn-primary:hover { background: #a96d08; }
+  .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+  .btn-ghost:hover { border-color: var(--text); color: var(--text); background: var(--surface2); }
+  .btn-danger { background: rgba(220,38,38,.08); color: var(--danger); border: 1px solid rgba(220,38,38,.25); }
+  .btn-danger:hover { background: rgba(220,38,38,.15); }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+  .odoo-badge { display: flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 6px; background: rgba(34,201,122,.08); border: 1px solid rgba(34,201,122,.2); font-size: 11px; color: var(--accent3); }
+  .odoo-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent3); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+  /* ─── CARDS ─── */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+  .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  .card-title { font-family: 'Manrope', sans-serif; font-weight: 700; font-size: 14px; }
+
+  /* ─── STATS ─── */
+  .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+  .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px; position: relative; overflow: hidden; }
+  .stat-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; border-radius: 12px 12px 0 0; }
+  .stat-card.c1::before { background: var(--accent); }
+  .stat-card.c2::before { background: var(--accent2); }
+  .stat-card.c3::before { background: var(--accent3); }
+  .stat-card.c4::before { background: var(--danger); }
+  .stat-value { font-family: 'Manrope', sans-serif; font-weight: 800; font-size: 32px; margin-bottom: 4px; }
+  .stat-label { font-size: 12px; color: var(--muted); }
+
+  /* ─── TAGS / BADGES ─── */
+  .tag { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 500; }
+  .tag-semi { background: rgba(245,158,11,.15); color: var(--semi); }
+  .tag-porteur { background: rgba(59,130,246,.15); color: var(--porteur); }
+  .tag-convoi { background: rgba(168,85,247,.15); color: var(--convoi); }
+  .tag-planned { background: rgba(46,106,246,.15); color: var(--status-planned); }
+  .tag-inprogress { background: rgba(34,201,122,.15); color: var(--status-inprogress); }
+  .tag-done { background: rgba(107,117,144,.15); color: var(--status-done); }
+  .tag-litige { background: rgba(232,64,64,.15); color: var(--status-litige); }
+  .tag-be { background: rgba(232,160,32,.1); color: var(--accent); }
+  .tag-fr { background: rgba(46,106,246,.1); color: var(--accent2); }
+
+  /* ─── TABLE ─── */
+  .data-table { width: 100%; border-collapse: collapse; }
+  .data-table th { text-align: left; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; padding: 10px 12px; border-bottom: 1px solid var(--border); font-weight: 500; }
+  .data-table td { padding: 11px 12px; font-size: 13px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr:hover td { background: var(--surface2); }
+  .data-table .actions { display: flex; gap: 6px; }
+
+  /* ─── PLANNING BOARD ─── */
+  .planning-grid { display: grid; grid-template-columns: 200px 1fr; gap: 16px; }
+  .ot-pool { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+  .ot-pool-title { font-family: 'Manrope', sans-serif; font-size: 13px; font-weight: 700; margin-bottom: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+
+  .ot-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; cursor: grab; transition: all .15s; user-select: none; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  .ot-card:hover { border-color: var(--accent); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,.1); }
+  .ot-card.dragging { opacity: .5; cursor: grabbing; }
+  .ot-card-id { font-size: 10px; color: var(--accent); font-weight: 700; letter-spacing: 1px; }
+  .ot-card-client { font-size: 12px; font-weight: 600; margin: 2px 0; color: var(--text); }
+  .ot-card-meta { font-size: 11px; color: var(--muted); }
+  .ot-card-tags { display: flex; gap: 4px; margin-top: 6px; }
+
+  .vehicle-lane { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+  .vehicle-row { margin-bottom: 16px; }
+  .vehicle-header { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .vehicle-icon { width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 18px; background: var(--surface2); border: 1px solid var(--border); }
+  .vehicle-name { font-size: 13px; font-weight: 600; color: var(--text); }
+  .vehicle-meta { font-size: 11px; color: var(--muted); }
+  .vehicle-capacity { font-size: 11px; margin-left: auto; }
+  .capacity-bar { width: 80px; height: 5px; background: var(--border); border-radius: 4px; margin-top: 4px; overflow: hidden; }
+  .capacity-fill { height: 100%; background: var(--accent3); border-radius: 4px; transition: width .3s; }
+  .capacity-fill.warn { background: var(--accent); }
+  .capacity-fill.over { background: var(--danger); }
+
+  .drop-zone { min-height: 56px; border: 2px dashed var(--border); border-radius: 8px; display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 12px; color: var(--muted); flex-wrap: wrap; padding: 6px; transition: all .15s; position: relative; background: var(--surface2); }
+  .drop-zone.drag-over { border-color: var(--accent); background: rgba(200,131,10,.05); }
+  .drop-zone .ot-card { margin: 4px; min-width: 120px; flex: 0 0 auto; }
+  .drop-zone:empty::after { content: 'Déposer un OT ici'; font-size: 12px; color: var(--muted); }
+
+  /* ─── AFFRÉTEUR TABS ─── */
+  .profile-tabs { display: flex; gap: 8px; margin-bottom: 20px; }
+  .profile-tab { padding: 8px 18px; border-radius: 8px; font-size: 13px; font-weight: 500; cursor: pointer; border: 1px solid var(--border); background: var(--surface); color: var(--muted); transition: all .15s; font-family: inherit; }
+  .profile-tab.active.semi { border-color: var(--semi); background: rgba(217,119,6,.08); color: var(--semi); }
+  .profile-tab.active.porteur { border-color: var(--porteur); background: rgba(37,99,235,.08); color: var(--porteur); }
+  .profile-tab.active.convoi { border-color: var(--convoi); background: rgba(124,58,237,.08); color: var(--convoi); }
+  .profile-tab:hover:not(.active) { border-color: var(--text); color: var(--text); background: var(--surface2); }
+
+  /* ─── DRIVER VIEW ─── */
+  .itinerary-list { display: flex; flex-direction: column; gap: 0; }
+  .itinerary-item { display: flex; gap: 0; position: relative; }
+  .it-timeline { display: flex; flex-direction: column; align-items: center; width: 40px; flex-shrink: 0; }
+  .it-dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--accent); background: var(--surface); z-index: 1; flex-shrink: 0; margin-top: 4px; }
+  .it-dot.done { background: var(--accent); }
+  .it-dot.active { background: var(--accent3); border-color: var(--accent3); box-shadow: 0 0 0 4px rgba(22,163,74,.15); }
+  .it-line { flex: 1; width: 2px; background: var(--border); margin: 2px 0; }
+  .itinerary-item:last-child .it-line { display: none; }
+  .it-content { flex: 1; padding-bottom: 20px; padding-left: 12px; }
+  .it-time { font-size: 11px; color: var(--muted); margin-bottom: 2px; }
+  .it-title { font-size: 14px; font-weight: 600; margin-bottom: 4px; color: var(--text); }
+  .it-meta { font-size: 12px; color: var(--muted); }
+  .it-card { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-top: 8px; }
+
+  /* ─── OT FORM ─── */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group.full { grid-column: 1/-1; }
+  label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .8px; }
+  input, select, textarea { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 9px 12px; color: var(--text); font-size: 13px; font-family: inherit; outline: none; transition: border-color .15s; }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(200,131,10,.1); }
+  select option { background: var(--surface); color: var(--text); }
+  textarea { resize: vertical; min-height: 80px; }
+
+  /* ─── MODAL ─── */
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.4); backdrop-filter: blur(4px); z-index: 100; display: none; align-items: center; justify-content: center; }
+  .overlay.show { display: flex; }
+  .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 28px; width: 600px; max-width: 95vw; max-height: 90vh; overflow-y: auto; animation: slideUp .2s ease; box-shadow: 0 20px 60px rgba(0,0,0,.15); }
+  @keyframes slideUp { from{transform:translateY(16px);opacity:0} to{transform:translateY(0);opacity:1} }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+  .modal-title { font-family: 'Manrope', sans-serif; font-weight: 700; font-size: 18px; color: var(--text); }
+  .close-btn { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--border); background: transparent; color: var(--muted); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 18px; transition: all .15s; }
+  .close-btn:hover { border-color: var(--text); color: var(--text); background: var(--surface2); }
+
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: #9ca3af; }
+
+  /* ─── VIEWS ─── */
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* ─── EMPTY / MISC ─── */
+  .section-gap { margin-bottom: 24px; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .three-col { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .row-center { display: flex; align-items: center; gap: 8px; }
+
+  /* OD list */
+  .do-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; background: rgba(37,99,235,.08); border: 1px solid rgba(37,99,235,.2); border-radius: 20px; font-size: 11px; color: var(--accent2); cursor: pointer; transition: all .15s; }
+  .do-chip:hover { background: rgba(37,99,235,.15); }
+
+  /* ─── GEAR / SETTINGS ─── */
+  .sidebar-gear-bar { border-top: 1px solid var(--border); padding: 8px 12px; position: relative; background: var(--surface); }
+  .sidebar-gear-btn { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface2); color: var(--muted); font-size: 13px; font-weight: 500; font-family: inherit; cursor: pointer; transition: all .15s; }
+  .sidebar-gear-btn:hover { border-color: var(--accent); color: var(--accent); background: rgba(200,131,10,.06); }
+  .sidebar-gear-btn span:first-child { font-size: 16px; }
+  .sidebar-gear-label { flex: 1; text-align: left; }
+
+  /* ─── SETTINGS DROPDOWN (opens upward) ─── */
+  .settings-dropdown { position: absolute; left: 12px; right: 12px; bottom: calc(100% + 4px); background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 -4px 24px rgba(0,0,0,.10), 0 8px 16px rgba(0,0,0,.06); z-index: 200; padding: 8px; display: none; animation: fadeUp .15s ease; }
+  .settings-dropdown.open { display: block; }
+  @keyframes fadeUp { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+  .settings-section { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 1.2px; font-weight: 600; padding: 6px 8px 3px; }
+  .settings-item { display: flex; align-items: center; gap: 9px; padding: 8px 10px; border-radius: 8px; cursor: pointer; font-size: 13px; color: var(--text); font-weight: 500; transition: all .12s; }
+  .settings-item:hover { background: var(--surface2); color: var(--accent); }
+  .settings-item .si-icon { font-size: 15px; width: 20px; text-align: center; flex-shrink: 0; }
+  .settings-sep { height: 1px; background: var(--border); margin: 4px 0; }
+
+  /* ─── DO EXPANDED ROWS ─── */
+  .do-expand-row { background: #f8f9fc; border-top: 1px solid var(--border); }
+  .do-expand-row td { padding: 0 !important; }
+  .do-expand-inner { padding: 12px 16px 12px 40px; }
+  .do-ot-list { display: flex; flex-direction: column; gap: 6px; }
+  .do-ot-item { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; font-size: 12px; }
+  .do-ot-item.add-ot { border-style: dashed; color: var(--accent2); cursor: pointer; justify-content: center; font-weight: 500; }
+  .do-ot-item.add-ot:hover { background: rgba(37,99,235,.04); border-color: var(--accent2); }
+  .do-ot-ref { font-weight: 700; color: var(--accent); font-size: 11px; min-width: 60px; }
+  .do-ot-info { flex: 1; color: var(--muted); }
+  .do-expand-toggle { cursor: pointer; color: var(--accent2); font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .do-expand-toggle:hover { text-decoration: underline; }
+
+  /* vehicle color accents */
+  .v-semi { border-left: 3px solid var(--semi) !important; }
+  .v-porteur { border-left: 3px solid var(--porteur) !important; }
+  .v-convoi { border-left: 3px solid var(--convoi) !important; }
+
+  @media (max-width: 900px) {
+    :root { --sidebar-w: 64px; }
+    .brand-name, .brand-sub, .user-info, .nav-item span, .role-label, .role-btn span, .sidebar-gear-label { display: none; }
+    .nav-item { justify-content: center; }
+    .role-btn { justify-content: center; padding: 8px; }
+    .stats-row { grid-template-columns: 1fr 1fr; }
+    .two-col, .form-grid { grid-template-columns: 1fr; }
+    .planning-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- SIDEBAR -->
+<aside id="sidebar">
+  <div class="brand">
+    <div class="brand-name">STB Transit</div>
+    <div class="brand-sub">TMS v1.0</div>
+  </div>
+  <div class="user-badge" id="userBadge">
+    <div class="avatar" id="userAvatar" style="background:rgba(200,131,10,.15);color:var(--accent)">M</div>
+    <div class="user-info">
+      <div class="user-name" id="userName">Marie Dubois</div>
+      <div class="user-role" id="userRoleLabel">Administrateur</div>
+    </div>
+  </div>
+  <nav id="navMenu"></nav>
+  <div class="role-switcher">
+    <div class="role-label">Changer de rôle</div>
+    <button class="role-btn active" data-role="admin" onclick="switchRole('admin')">👤 Admin</button>
+    <button class="role-btn" data-role="affreteur" onclick="switchRole('affreteur')">🗂️ Affréteur</button>
+    <button class="role-btn" data-role="chauffeur" onclick="switchRole('chauffeur')">🚛 Chauffeur</button>
+  </div>
+  <div class="sidebar-gear-bar">
+    <button class="sidebar-gear-btn" onclick="toggleSettings(event)" title="Paramètres & configuration">
+      <span>⚙</span><span class="sidebar-gear-label">Paramètres</span>
+    </button>
+    <div class="settings-dropdown" id="settingsDropdown"></div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div id="main">
+  <div id="topbar">
+    <div class="page-title" id="pageTitle">Tableau de bord</div>
+    <div class="topbar-actions">
+      <div class="odoo-badge"><div class="odoo-dot"></div> Odoo sync</div>
+      <button class="btn btn-ghost btn-sm" onclick="openModal('modalOT')">+ Nouvel OT</button>
+    </div>
+  </div>
+  <div id="content">
+
+    <!-- DASHBOARD (admin) -->
+    <div id="view-dashboard" class="view active">
+      <div class="stats-row">
+        <div class="stat-card c1"><div class="stat-value" style="color:var(--accent)">24</div><div class="stat-label">OT planifiés aujourd'hui</div></div>
+        <div class="stat-card c2"><div class="stat-value" style="color:var(--accent2)">8</div><div class="stat-label">OT en cours</div></div>
+        <div class="stat-card c3"><div class="stat-value" style="color:var(--accent3)">31</div><div class="stat-label">DO reçus Odoo</div></div>
+        <div class="stat-card c4"><div class="stat-value" style="color:var(--danger)">2</div><div class="stat-label">Litiges actifs</div></div>
+      </div>
+      <div class="two-col section-gap">
+        <div class="card">
+          <div class="card-header"><span class="card-title">DO en attente (Odoo)</span><span class="do-chip" onclick="switchView('view-deliveries')">Voir tout →</span></div>
+          <table class="data-table">
+            <thead><tr><th>Réf.</th><th>Client</th><th>Produit</th><th>Poids</th><th>Statut</th></tr></thead>
+            <tbody>
+              <tr><td><span style="font-size:11px;color:var(--accent2);font-weight:700">DO-2240</span></td><td>Chantier Liège Est</td><td>Graviers 20/40</td><td>28 T</td><td><span class="tag tag-planned">À planifier</span></td></tr>
+              <tr><td><span style="font-size:11px;color:var(--accent2);font-weight:700">DO-2241</span></td><td>SA Constructions Nord</td><td>Sable 0/4</td><td>13 T</td><td><span class="tag tag-planned">À planifier</span></td></tr>
+              <tr><td><span style="font-size:11px;color:var(--accent2);font-weight:700">DO-2242</span></td><td>Dupont Frères</td><td>Granulats O2</td><td>25 T</td><td><span class="tag tag-inprogress">En cours</span></td></tr>
+              <tr><td><span style="font-size:11px;color:var(--accent2);font-weight:700">DO-2243</span></td><td>Ville de Namur</td><td>Cassons</td><td>18 T</td><td><span class="tag tag-litige">Litige</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Véhicules actifs</span><span class="do-chip" onclick="switchView('view-vehicles')">Gérer →</span></div>
+          <table class="data-table">
+            <thead><tr><th>Véhicule</th><th>Type</th><th>Chauffeur</th><th>Statut</th></tr></thead>
+            <tbody>
+              <tr><td><b>AB-123-CD</b></td><td><span class="tag tag-semi">Semi 30T</span></td><td>Thomas V.</td><td><span class="tag tag-inprogress">En route</span></td></tr>
+              <tr><td><b>EF-456-GH</b></td><td><span class="tag tag-porteur">Porteur 13T</span></td><td>Lucas M.</td><td><span class="tag tag-planned">Planifié</span></td></tr>
+              <tr><td><b>IJ-789-KL</b></td><td><span class="tag tag-semi">Semi 25T BE</span></td><td>Pierre D.</td><td><span class="tag tag-done">Disponible</span></td></tr>
+              <tr><td><b>MN-012-OP</b></td><td><span class="tag tag-convoi">Conv. Except.</span></td><td>Jean-Pierre F.</td><td><span class="tag tag-planned">Planifié</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">OT récents</span><span class="do-chip" onclick="switchView('view-planning')">Planifier →</span></div>
+        <table class="data-table">
+          <thead><tr><th>OT</th><th>Type</th><th>Client</th><th>Départ</th><th>Dest.</th><th>Chauffeur</th><th>Poids</th><th>Pays</th><th>Statut</th><th></th></tr></thead>
+          <tbody>
+            <tr><td><span style="font-size:11px;color:var(--accent);font-weight:700">OT-1042</span></td><td><span class="tag tag-semi">Semi</span></td><td>Chantier Liège Est</td><td>Dépôt Liège</td><td>Rue des Acacias 14</td><td>Thomas V.</td><td>28T</td><td><span class="tag tag-be">BE</span></td><td><span class="tag tag-inprogress">En cours</span></td><td><div class="actions"><button class="btn btn-ghost btn-sm">👁</button></div></td></tr>
+            <tr><td><span style="font-size:11px;color:var(--accent);font-weight:700">OT-1043</span></td><td><span class="tag tag-porteur">Porteur</span></td><td>SA Constructions Nord</td><td>CCB Tournai</td><td>ZI Nord, Bat. B</td><td>Lucas M.</td><td>13T</td><td><span class="tag tag-fr">FR</span></td><td><span class="tag tag-planned">Planifié</span></td><td><div class="actions"><button class="btn btn-ghost btn-sm">👁</button></div></td></tr>
+            <tr><td><span style="font-size:11px;color:var(--accent);font-weight:700">OT-1044</span></td><td><span class="tag tag-convoi">Convoi</span></td><td>Ville de Namur</td><td>Holcim Namur</td><td>Bd du Roi Albert 5</td><td>Jean-Pierre F.</td><td>—</td><td><span class="tag tag-be">BE</span></td><td><span class="tag tag-litige" style="cursor:pointer" onclick="openModal('modalLitige')">Litige ⚠</span></td><td><div class="actions"><button class="btn btn-ghost btn-sm">👁</button></div></td></tr>
+            <tr><td><span style="font-size:11px;color:var(--accent);font-weight:700">OT-1041</span></td><td><span class="tag tag-semi">Semi</span></td><td>Dupont Frères</td><td>Dépôt Bruxelles</td><td>Av. Louise 200</td><td>Pierre D.</td><td>25T</td><td><span class="tag tag-be">BE</span></td><td><span class="tag tag-done">Terminé</span></td><td><div class="actions"><button class="btn btn-ghost btn-sm">👁</button></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- PLANNING BOARD (affréteur) -->
+    <div id="view-planning" class="view">
+      <div class="profile-tabs">
+        <button class="profile-tab active semi" onclick="switchProfile('semi',this)">🚛 Semi-remorque</button>
+        <button class="profile-tab porteur" onclick="switchProfile('porteur',this)">📦 Porteur</button>
+        <button class="profile-tab convoi" onclick="switchProfile('convoi',this)">⚠ Convoi exceptionnel</button>
+      </div>
+      <div class="planning-grid">
+        <!-- OT POOL -->
+        <div class="ot-pool">
+          <div class="ot-pool-title">OT non planifiés</div>
+          <div id="otPool">
+            <div class="ot-card v-semi" draggable="true" ondragstart="dragStart(event,'ot-p1')" id="ot-p1">
+              <div class="ot-card-id">OT-1045</div>
+              <div class="ot-card-client">Chantier Liège Est</div>
+              <div class="ot-card-meta">Graviers 20/40 · 28T</div>
+              <div class="ot-card-tags"><span class="tag tag-semi">Semi</span><span class="tag tag-be">BE 25T</span></div>
+            </div>
+            <div class="ot-card v-porteur" draggable="true" ondragstart="dragStart(event,'ot-p2')" id="ot-p2">
+              <div class="ot-card-id">OT-1046</div>
+              <div class="ot-card-client">SA Constructions Nord</div>
+              <div class="ot-card-meta">Sable 0/4 · 13T</div>
+              <div class="ot-card-tags"><span class="tag tag-porteur">Porteur</span><span class="tag tag-fr">FR 30T</span></div>
+            </div>
+            <div class="ot-card v-semi" draggable="true" ondragstart="dragStart(event,'ot-p3')" id="ot-p3">
+              <div class="ot-card-id">OT-1047</div>
+              <div class="ot-card-client">Dupont Frères</div>
+              <div class="ot-card-meta">Granulats O2 · 22T</div>
+              <div class="ot-card-tags"><span class="tag tag-semi">Semi</span><span class="tag tag-be">BE 25T</span></div>
+            </div>
+            <div class="ot-card v-convoi" draggable="true" ondragstart="dragStart(event,'ot-p4')" id="ot-p4">
+              <div class="ot-card-id">OT-1048</div>
+              <div class="ot-card-client">Ville de Namur</div>
+              <div class="ot-card-meta">Convoi spécial</div>
+              <div class="ot-card-tags"><span class="tag tag-convoi">Convoi</span><span class="tag tag-be">BE</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- VEHICLE LANES -->
+        <div class="vehicle-lane">
+          <div style="font-family:'Manrope',sans-serif;font-size:14px;font-weight:700;margin-bottom:16px;color:var(--muted);">Plan du <span style="color:var(--text)">28 mars 2026</span></div>
+
+          <div class="vehicle-row">
+            <div class="vehicle-header">
+              <div class="vehicle-icon">🚛</div>
+              <div><div class="vehicle-name">AB-123-CD</div><div class="vehicle-meta">Semi 25T BE · Thomas Vanderberg</div></div>
+              <div class="vehicle-capacity" style="text-align:right">
+                <div style="font-size:11px;color:var(--muted)">Charge: <span style="color:var(--accent3)">25T</span></div>
+                <div class="capacity-bar"><div class="capacity-fill" style="width:100%"></div></div>
+              </div>
+            </div>
+            <div class="drop-zone" id="dz-1" ondrop="drop(event,'dz-1')" ondragover="allowDrop(event)" ondragleave="dragLeave(event)" ondragenter="dragEnter(event)">
+              <div class="ot-card v-semi" style="margin:4px;min-width:120px" draggable="true" ondragstart="dragStart(event,'ot-a1')" id="ot-a1">
+                <div class="ot-card-id">OT-1042</div>
+                <div class="ot-card-client">Liège Est</div>
+                <div class="ot-card-meta">28T · 08:00</div>
+                <div class="ot-card-tags"><span class="tag tag-inprogress">En cours</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="vehicle-row">
+            <div class="vehicle-header">
+              <div class="vehicle-icon">📦</div>
+              <div><div class="vehicle-name">EF-456-GH</div><div class="vehicle-meta">Porteur 13T · Lucas Martin</div></div>
+              <div class="vehicle-capacity" style="text-align:right">
+                <div style="font-size:11px;color:var(--muted)">Charge: <span style="color:var(--semi)">10T / 13T</span></div>
+                <div class="capacity-bar"><div class="capacity-fill warn" style="width:77%"></div></div>
+              </div>
+            </div>
+            <div class="drop-zone" id="dz-2" ondrop="drop(event,'dz-2')" ondragover="allowDrop(event)" ondragleave="dragLeave(event)" ondragenter="dragEnter(event)">
+              <div class="ot-card v-porteur" style="margin:4px;min-width:120px" draggable="true" ondragstart="dragStart(event,'ot-a2')" id="ot-a2">
+                <div class="ot-card-id">OT-1043</div>
+                <div class="ot-card-client">Constructions Nord</div>
+                <div class="ot-card-meta">13T · 07:30</div>
+                <div class="ot-card-tags"><span class="tag tag-planned">Planifié</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="vehicle-row">
+            <div class="vehicle-header">
+              <div class="vehicle-icon">🚛</div>
+              <div><div class="vehicle-name">IJ-789-KL</div><div class="vehicle-meta">Semi 25T BE · Pierre Dubois</div></div>
+              <div class="vehicle-capacity" style="text-align:right">
+                <div style="font-size:11px;color:var(--muted)">Charge: <span style="color:var(--accent3)">Disponible</span></div>
+                <div class="capacity-bar"><div class="capacity-fill" style="width:0"></div></div>
+              </div>
+            </div>
+            <div class="drop-zone" id="dz-3" ondrop="drop(event,'dz-3')" ondragover="allowDrop(event)" ondragleave="dragLeave(event)" ondragenter="dragEnter(event)"></div>
+          </div>
+
+          <div class="vehicle-row">
+            <div class="vehicle-header">
+              <div class="vehicle-icon">⚠️</div>
+              <div><div class="vehicle-name">MN-012-OP</div><div class="vehicle-meta">Convoi exceptionnel · Jean-Pierre Fontaine</div></div>
+              <div class="vehicle-capacity" style="text-align:right">
+                <div style="font-size:11px;color:var(--muted)">Charge: <span style="color:var(--accent3)">Disponible</span></div>
+                <div class="capacity-bar"><div class="capacity-fill" style="width:0"></div></div>
+              </div>
+            </div>
+            <div class="drop-zone" id="dz-4" ondrop="drop(event,'dz-4')" ondragover="allowDrop(event)" ondragleave="dragLeave(event)" ondragenter="dragEnter(event)"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DRIVER VIEW -->
+    <div id="view-driver" class="view">
+      <div class="two-col section-gap">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Mon itinéraire du jour</div>
+              <div style="font-size:12px;color:var(--muted);margin-top:2px">Thomas Vanderberg · AB-123-CD · Semi 25T BE</div>
+            </div>
+            <span class="tag tag-inprogress">● En cours</span>
+          </div>
+          <div class="itinerary-list">
+            <div class="itinerary-item">
+              <div class="it-timeline"><div class="it-dot done"></div><div class="it-line"></div></div>
+              <div class="it-content">
+                <div class="it-time">06:30</div>
+                <div class="it-title">Départ – Dépôt Liège</div>
+                <div class="it-meta">Point de départ confirmé</div>
+              </div>
+            </div>
+            <div class="itinerary-item">
+              <div class="it-timeline"><div class="it-dot active"></div><div class="it-line"></div></div>
+              <div class="it-content">
+                <div class="it-time">08:00 – En cours</div>
+                <div class="it-title">OT-1042 · Chantier Liège Est</div>
+                <div class="it-meta">Rue des Acacias 14, 4020 Liège</div>
+                <div class="it-card">
+                  <div style="display:flex;justify-content:space-between;margin-bottom:12px">
+                    <div><div style="font-size:11px;color:var(--muted)">Produit</div><div style="font-size:13px;font-weight:500">Graviers 20/40</div></div>
+                    <div><div style="font-size:11px;color:var(--muted)">Quantité commandée</div><div style="font-size:13px;font-weight:500">28T</div></div>
+                    <div><div style="font-size:11px;color:var(--muted)">Livré</div><div style="font-size:13px;font-weight:500;color:var(--accent3)">28T</div></div>
+                  </div>
+                  <div style="display:flex;gap:8px;flex-wrap:wrap">
+                    <button class="btn btn-primary btn-sm">✓ Confirmer livraison</button>
+                    <button class="btn btn-ghost btn-sm">📷 Photo</button>
+                    <button class="btn btn-danger btn-sm" onclick="openModal('modalLitige')">⚠ Litige</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="itinerary-item">
+              <div class="it-timeline"><div class="it-dot"></div><div class="it-line"></div></div>
+              <div class="it-content">
+                <div class="it-time">11:00 – Planifié</div>
+                <div class="it-title">OT-1049 · SA Legrand</div>
+                <div class="it-meta">Chemin du Moulin 7, 4000 Liège · Sable 0/4 · 20T</div>
+              </div>
+            </div>
+            <div class="itinerary-item">
+              <div class="it-timeline"><div class="it-dot"></div><div class="it-line"></div></div>
+              <div class="it-content">
+                <div class="it-time">14:30 – Planifié</div>
+                <div class="it-title">OT-1050 · Commune de Herstal</div>
+                <div class="it-meta">Place Communale 1, 4040 Herstal · Granulats · 15T</div>
+              </div>
+            </div>
+            <div class="itinerary-item">
+              <div class="it-timeline"><div class="it-dot"></div></div>
+              <div class="it-content">
+                <div class="it-time">~17:00</div>
+                <div class="it-title">Retour dépôt</div>
+                <div class="it-meta">Dépôt Liège</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:16px">
+          <div class="card">
+            <div class="card-header"><span class="card-title">Résumé journée</span></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+              <div style="background:var(--surface2);border-radius:8px;padding:12px"><div style="font-size:11px;color:var(--muted)">OT total</div><div style="font-size:22px;font-family:'Manrope',sans-serif;font-weight:700;color:var(--accent)">4</div></div>
+              <div style="background:var(--surface2);border-radius:8px;padding:12px"><div style="font-size:11px;color:var(--muted)">Terminés</div><div style="font-size:22px;font-family:'Manrope',sans-serif;font-weight:700;color:var(--accent3)">1</div></div>
+              <div style="background:var(--surface2);border-radius:8px;padding:12px"><div style="font-size:11px;color:var(--muted)">Tonnage prévu</div><div style="font-size:22px;font-family:'Manrope',sans-serif;font-weight:700">83T</div></div>
+              <div style="background:var(--surface2);border-radius:8px;padding:12px"><div style="font-size:11px;color:var(--muted)">Livré</div><div style="font-size:22px;font-family:'Manrope',sans-serif;font-weight:700;color:var(--accent3)">28T</div></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><span class="card-title">eCMR</span><button class="btn btn-ghost btn-sm">Générer PDF</button></div>
+            <div style="background:var(--surface2);border-radius:8px;padding:14px;font-size:12px;color:var(--muted)">
+              <div style="margin-bottom:6px"><b style="color:var(--text)">OT-1042</b> – Chantier Liège Est</div>
+              <div>Expéditeur: STB Matériaux SRL</div>
+              <div>Destinataire: Chantier Liège Est</div>
+              <div>Marchandise: Graviers 20/40</div>
+              <div>Poids réel: <b style="color:var(--accent3)">28T</b></div>
+              <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border)">
+                <span style="color:var(--muted)">Signature chauffeur:</span> <span style="color:var(--accent)">● En attente</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VEHICLES -->
+    <div id="view-vehicles" class="view">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Parc véhicules</span>
+          <button class="btn btn-primary btn-sm" onclick="openModal('modalVehicle')">+ Ajouter véhicule</button>
+        </div>
+        <table class="data-table">
+          <thead><tr><th>Immatriculation</th><th>Type</th><th>Capacité</th><th>Pays</th><th>Société</th><th>Chauffeur assigné</th><th>Statut</th><th></th></tr></thead>
+          <tbody>
+            <tr><td><b>AB-123-CD</b></td><td><span class="tag tag-semi">Semi-remorque</span></td><td>25T</td><td><span class="tag tag-be">BE</span></td><td>STB Interne</td><td>Thomas Vanderberg</td><td><span class="tag tag-inprogress">En route</span></td><td><div class="actions"><button class="btn btn-ghost btn-sm">✏</button><button class="btn btn-danger btn-sm">🗑</button></div></td></tr>
+            <tr><td><b>EF-456-GH</b></td><td><span class="tag tag-porteur">Porteur</span></td><td>13T</td><td><span class="tag tag-fr">FR</span></td><td>STB Interne</td><td>Lucas Martin</td><td><span class="tag tag-planned">Planifié</span></td><td><div class="actions"><button class="btn btn-ghost btn-sm">✏</button><button class="btn btn-danger btn-sm">🗑</button></div></td></tr>
+            <tr><td><b>IJ-789-KL</b></td><td><span class="tag tag-semi">Semi-remorque</span></td><td>25T</td><td><span class="tag tag-be">BE</span></td><td>STB Interne</td><td>Pierre Dubois</td><td><span class="tag tag-done">Disponible</span></td><td><div class="actions"><button class="btn btn-ghost btn-sm">✏</button><button class="btn btn-danger btn-sm">🗑</button></div></td></tr>
+            <tr><td><b>MN-012-OP</b></td><td><span class="tag tag-convoi">Convoi Except.</span></td><td>—</td><td><span class="tag tag-be">BE</span></td><td>STB Interne</td><td>Jean-Pierre Fontaine</td><td><span class="tag tag-planned">Planifié</span></td><td><div class="actions"><button class="btn btn-ghost btn-sm">✏</button><button class="btn btn-danger btn-sm">🗑</button></div></td></tr>
+            <tr><td><b>QR-345-ST</b></td><td><span class="tag tag-porteur">Petit porteur</span></td><td>11T</td><td><span class="tag tag-fr">FR</span></td><td>Transporteur Ext.</td><td>—</td><td><span class="tag tag-done">Disponible</span></td><td><div class="actions"><button class="btn btn-ghost btn-sm">✏</button><button class="btn btn-danger btn-sm">🗑</button></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- USERS -->
+    <div id="view-users" class="view">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Utilisateurs</span>
+          <button class="btn btn-primary btn-sm" onclick="openModal('modalUser')">+ Ajouter utilisateur</button>
+        </div>
+        <table class="data-table">
+          <thead><tr><th>Nom</th><th>Email</th><th>Rôle</th><th>Profil affrètement</th><th>Accès Odoo</th><th>Statut</th><th></th></tr></thead>
+          <tbody>
+            <tr><td><b>Marie Dubois</b></td><td>m.dubois@stb.be</td><td><span class="tag" style="background:rgba(232,160,32,.1);color:var(--accent)">Admin</span></td><td>—</td><td>✓</td><td><span class="tag tag-inprogress">Actif</span></td><td><div class="actions"><button class="btn btn-ghost btn-sm">✏</button></div></td></tr>
+            <tr><td><b>François Laurent</b></td><td>f.laurent@stb.be</td><td><span class="tag" style="background:rgba(59,130,246,.1);color:var(--porteur)">Affréteur</span></td><td><span class="tag tag-semi">Semi</span></td><td>✓</td><td><span class="tag tag-inprogress">Actif</span></td><td><div class="actions"><button class="btn btn-ghost btn-sm">✏</button></div></td></tr>
+            <tr><td><b>Isabelle Renard</b></td><td>i.renard@stb.be</td><td><span class="tag" style="background:rgba(59,130,246,.1);color:var(--porteur)">Affréteur</span></td><td><span class="tag tag-porteur">Porteur</span></td><td>✓</td><td><span class="tag tag-inprogress">Actif</span></td><td><div class="actions"><button class="btn btn-ghost btn-sm">✏</button></div></td></tr>
+            <tr><td><b>Thomas Vanderberg</b></td><td>t.vdb@stb.be</td><td><span class="tag" style="background:rgba(34,201,122,.1);color:var(--accent3)">Chauffeur</span></td><td>—</td><td>✓</td><td><span class="tag tag-inprogress">Actif</span></td><td><div class="actions"><button class="btn btn-ghost btn-sm">✏</button></div></td></tr>
+            <tr><td><b>Lucas Martin</b></td><td>l.martin@stb.be</td><td><span class="tag" style="background:rgba(34,201,122,.1);color:var(--accent3)">Chauffeur</span></td><td>—</td><td>✓</td><td><span class="tag tag-inprogress">Actif</span></td><td><div class="actions"><button class="btn btn-ghost btn-sm">✏</button></div></td></tr>
+            <tr><td><b>Karim Bouzid</b></td><td>k.bouzid@ext.be</td><td><span class="tag" style="background:rgba(34,201,122,.1);color:var(--accent3)">Chauffeur</span></td><td>—</td><td>Limité</td><td><span class="tag tag-done">Inactif</span></td><td><div class="actions"><button class="btn btn-ghost btn-sm">✏</button></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- OD DELIVERIES -->
+    <div id="view-deliveries" class="view">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <span class="card-title">Delivery Orders (DO) – Odoo</span>
+            <div style="font-size:12px;color:var(--muted);margin-top:2px">Dernière sync: il y a 2 min · <b style="color:var(--text)">1 DO = N OT possibles</b> · Cliquer pour déployer</div>
+          </div>
+          <button class="btn btn-ghost btn-sm">↻ Synchroniser</button>
+        </div>
+        <table class="data-table" id="doTable">
+          <thead><tr><th style="width:80px"></th><th>Réf.</th><th>Client</th><th>Produit</th><th>Vol.</th><th>Cmd.</th><th>Livré</th><th>OT</th><th>Départ</th><th>Statut</th><th></th></tr></thead>
+          <tbody>
+            <tr class="do-main-row" style="cursor:pointer" onclick="toggleDO('do2240')">
+              <td><span class="do-expand-toggle" id="tog-do2240">▶ 0 OT</span></td>
+              <td><span style="font-size:11px;color:var(--accent2);font-weight:700">DO-2240</span></td>
+              <td>Chantier Liège Est</td><td>Graviers 20/40</td><td>36 m³</td><td>56T</td><td>—</td>
+              <td><span class="tag tag-planned" style="font-size:10px">0/2 OT</span></td>
+              <td>Dépôt Liège</td><td><span class="tag tag-planned">À planifier</span></td>
+              <td><button class="btn btn-primary btn-sm" onclick="event.stopPropagation();openModal('modalOT')">+ OT</button></td>
+            </tr>
+            <tr class="do-expand-row" id="exp-do2240" style="display:none"><td colspan="11"><div class="do-expand-inner">
+              <div style="font-size:11px;color:var(--muted);margin-bottom:8px">DO-2240 · 56T commandées · 0T planifiées · Besoin: <b style="color:var(--text)">2 semi-remorques BE (25T max/voyage)</b></div>
+              <div class="do-ot-list">
+                <div class="do-ot-item add-ot" onclick="openModal('modalOT')">＋ Créer OT-1 (25T)</div>
+                <div class="do-ot-item add-ot" onclick="openModal('modalOT')">＋ Créer OT-2 (31T restants)</div>
+              </div>
+            </div></td></tr>
+            <tr class="do-main-row" style="cursor:pointer" onclick="toggleDO('do2241')">
+              <td><span class="do-expand-toggle" id="tog-do2241">▶ 1 OT</span></td>
+              <td><span style="font-size:11px;color:var(--accent2);font-weight:700">DO-2241</span></td>
+              <td>SA Constructions Nord</td><td>Sable 0/4</td><td>9 m³</td><td>13T</td><td>—</td>
+              <td><span class="tag tag-inprogress" style="font-size:10px">1/1 OT</span></td>
+              <td>CCB Tournai</td><td><span class="tag tag-inprogress">Planifié</span></td>
+              <td><button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();openModal('modalOT')">+ OT</button></td>
+            </tr>
+            <tr class="do-expand-row" id="exp-do2241" style="display:none"><td colspan="11"><div class="do-expand-inner">
+              <div style="font-size:11px;color:var(--muted);margin-bottom:8px">DO-2241 · 13T commandées · 13T planifiées</div>
+              <div class="do-ot-list">
+                <div class="do-ot-item">
+                  <span class="do-ot-ref">OT-1043</span>
+                  <span class="v-porteur" style="width:3px;height:24px;border-radius:2px;flex-shrink:0;background:var(--porteur)"></span>
+                  <span class="do-ot-info">Lucas Martin · Porteur 13T FR · CCB Tournai → ZI Nord Bat.B · 13T · 07:30</span>
+                  <span class="tag tag-inprogress">Planifié</span>
+                  <button class="btn btn-ghost btn-sm">👁</button>
+                </div>
+                <div class="do-ot-item add-ot" onclick="openModal('modalOT')">＋ Ajouter un OT supplémentaire</div>
+              </div>
+            </div></td></tr>
+            <tr class="do-main-row" style="cursor:pointer" onclick="toggleDO('do2242')">
+              <td><span class="do-expand-toggle" id="tog-do2242">▶ 1 OT</span></td>
+              <td><span style="font-size:11px;color:var(--accent2);font-weight:700">DO-2242</span></td>
+              <td>Dupont Frères</td><td>Granulats O2</td><td>17 m³</td><td>25T</td><td>25T</td>
+              <td><span class="tag tag-done" style="font-size:10px">1/1 OT</span></td>
+              <td>Dépôt BXL</td><td><span class="tag tag-done">Livré ✓</span></td>
+              <td><button class="btn btn-ghost btn-sm" onclick="event.stopPropagation()">eCMR</button></td>
+            </tr>
+            <tr class="do-expand-row" id="exp-do2242" style="display:none"><td colspan="11"><div class="do-expand-inner">
+              <div style="font-size:11px;color:var(--muted);margin-bottom:8px">DO-2242 · Livraison complète · 25T / 25T</div>
+              <div class="do-ot-list">
+                <div class="do-ot-item">
+                  <span class="do-ot-ref">OT-1041</span>
+                  <span style="width:3px;height:24px;border-radius:2px;flex-shrink:0;background:var(--semi)"></span>
+                  <span class="do-ot-info">Pierre Dubois · Semi 25T BE · Dépôt BXL → Av. Louise 200 · 25T</span>
+                  <span class="tag tag-done">Terminé</span>
+                  <button class="btn btn-ghost btn-sm">eCMR</button>
+                </div>
+              </div>
+            </div></td></tr>
+            <tr class="do-main-row" style="cursor:pointer" onclick="toggleDO('do2243')">
+              <td><span class="do-expand-toggle" id="tog-do2243">▶ 1 OT</span></td>
+              <td><span style="font-size:11px;color:var(--accent2);font-weight:700">DO-2243</span></td>
+              <td>Ville de Namur</td><td>Cassons</td><td>12 m³</td><td>18T</td><td>—</td>
+              <td><span class="tag tag-litige" style="font-size:10px">1/1 OT</span></td>
+              <td>Holcim Namur</td><td><span class="tag tag-litige">Litige ⚠</span></td>
+              <td><button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();openModal('modalLitige')">⚠ Litige</button></td>
+            </tr>
+            <tr class="do-expand-row" id="exp-do2243" style="display:none"><td colspan="11"><div class="do-expand-inner">
+              <div style="font-size:11px;color:var(--muted);margin-bottom:8px">DO-2243 · Litige en cours sur OT-1044</div>
+              <div class="do-ot-list">
+                <div class="do-ot-item">
+                  <span class="do-ot-ref">OT-1044</span>
+                  <span style="width:3px;height:24px;border-radius:2px;flex-shrink:0;background:var(--convoi)"></span>
+                  <span class="do-ot-info">Jean-Pierre Fontaine · Convoi · Holcim → Bd Roi Albert 5 · Chantier inaccessible</span>
+                  <span class="tag tag-litige" style="cursor:pointer" onclick="openModal('modalLitige')">Litige ⚠</span>
+                  <button class="btn btn-ghost btn-sm">👁</button>
+                </div>
+                <div class="do-ot-item add-ot" onclick="openModal('modalOT')">＋ Créer un OT de remplacement</div>
+              </div>
+            </div></td></tr>
+            <tr class="do-main-row" style="cursor:pointer" onclick="toggleDO('do2244')">
+              <td><span class="do-expand-toggle" id="tog-do2244">▶ 3 OT</span></td>
+              <td><span style="font-size:11px;color:var(--accent2);font-weight:700">DO-2244</span></td>
+              <td>SA Legrand <span style="font-size:10px;color:var(--muted)">(cmd. ouverte)</span></td><td>Sable 0/4</td><td>52 m³</td><td>80T</td><td>40T</td>
+              <td><span class="tag tag-inprogress" style="font-size:10px">3/4 OT</span></td>
+              <td>Dépôt Liège</td><td><span class="tag tag-inprogress">En cours</span></td>
+              <td><button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();openModal('modalOT')">+ OT</button></td>
+            </tr>
+            <tr class="do-expand-row" id="exp-do2244" style="display:none"><td colspan="11"><div class="do-expand-inner">
+              <div style="font-size:11px;color:var(--muted);margin-bottom:8px">Commande ouverte · DO-2244 · 80T commandées · 40T livrées · <b style="color:var(--accent)">40T restantes</b> · 4 Semi-remorques BE nécessaires</div>
+              <div class="do-ot-list">
+                <div class="do-ot-item">
+                  <span class="do-ot-ref">OT-1049</span>
+                  <span style="width:3px;height:24px;border-radius:2px;flex-shrink:0;background:var(--semi)"></span>
+                  <span class="do-ot-info">Thomas Vanderberg · Semi 25T · Dépôt Liège → SA Legrand · 25T · 06:30</span>
+                  <span class="tag tag-done">Terminé</span><button class="btn btn-ghost btn-sm">eCMR</button>
+                </div>
+                <div class="do-ot-item">
+                  <span class="do-ot-ref">OT-1050</span>
+                  <span style="width:3px;height:24px;border-radius:2px;flex-shrink:0;background:var(--semi)"></span>
+                  <span class="do-ot-info">Pierre Dubois · Semi 25T · Dépôt Liège → SA Legrand · 15T · 09:00</span>
+                  <span class="tag tag-inprogress">En cours</span><button class="btn btn-ghost btn-sm">👁</button>
+                </div>
+                <div class="do-ot-item">
+                  <span class="do-ot-ref">OT-1051</span>
+                  <span style="width:3px;height:24px;border-radius:2px;flex-shrink:0;background:var(--porteur)"></span>
+                  <span class="do-ot-info">Lucas Martin · Porteur 13T · Dépôt Liège → SA Legrand · — · 14:00</span>
+                  <span class="tag tag-planned">Planifié</span><button class="btn btn-ghost btn-sm">👁</button>
+                </div>
+                <div class="do-ot-item add-ot" onclick="openModal('modalOT')">＋ Créer OT-4 (40T restants)</div>
+              </div>
+            </div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+</div>
+
+<!-- ── MODAL: Nouvel OT ── -->
+<div class="overlay" id="modalOT">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Créer un OT</div>
+      <button class="close-btn" onclick="closeModal('modalOT')">×</button>
+    </div>
+    <div class="form-grid">
+      <div class="form-group"><label>Type de véhicule</label>
+        <select><option>Semi-remorque (30T FR / 25T BE)</option><option>Porteur 13T</option><option>Petit porteur 11T</option><option>Convoi exceptionnel</option></select>
+      </div>
+      <div class="form-group"><label>Pays de livraison</label>
+        <select><option>Belgique (max 25T)</option><option>France (max 30T)</option></select>
+      </div>
+      <div class="form-group"><label>Transporteur</label>
+        <select><option>STB Interne</option><option>Transporteur Ext. A</option><option>Transporteur Ext. B</option></select>
+      </div>
+      <div class="form-group"><label>Chauffeur</label>
+        <select><option>Thomas Vanderberg</option><option>Lucas Martin</option><option>Pierre Dubois</option><option>Jean-Pierre Fontaine</option></select>
+      </div>
+      <div class="form-group"><label>Point de départ</label>
+        <select><option>Dépôt Liège</option><option>Dépôt Bruxelles</option><option>CCB Tournai</option><option>Holcim Namur</option></select>
+      </div>
+      <div class="form-group"><label>Client</label>
+        <select><option>Chantier Liège Est</option><option>SA Constructions Nord</option><option>Dupont Frères</option><option>Ville de Namur</option></select>
+      </div>
+      <div class="form-group full"><label>Adresse de livraison</label>
+        <input type="text" placeholder="Rue, numéro, ville…">
+      </div>
+      <div class="form-group"><label>Date/heure</label>
+        <input type="datetime-local" value="2026-03-28T08:00">
+      </div>
+      <div class="form-group"><label>Ordre de livraison Odoo</label>
+        <select><option>DO-2240 · Graviers 28T</option><option>DO-2241 · Sable 13T</option><option>Aucun (OT direct)</option></select>
+      </div>
+      <div class="form-group"><label>Description produit</label>
+        <input type="text" placeholder="ex: Graviers 20/40">
+      </div>
+      <div class="form-group"><label>Poids (T)</label>
+        <input type="number" placeholder="0" min="0" max="30">
+      </div>
+      <div class="form-group"><label>Volume (m³)</label>
+        <input type="number" placeholder="0" min="0">
+      </div>
+      <div class="form-group"><label>Quantité</label>
+        <input type="number" placeholder="1" min="1">
+      </div>
+      <div class="form-group full"><label>Notes</label>
+        <textarea placeholder="Instructions spécifiques…"></textarea>
+      </div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:20px">
+      <button class="btn btn-ghost" onclick="closeModal('modalOT')">Annuler</button>
+      <button class="btn btn-primary" onclick="closeModal('modalOT')">Créer l'OT</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── MODAL: Vehicle ── -->
+<div class="overlay" id="modalVehicle">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Ajouter un véhicule</div>
+      <button class="close-btn" onclick="closeModal('modalVehicle')">×</button>
+    </div>
+    <div class="form-grid">
+      <div class="form-group"><label>Immatriculation</label><input type="text" placeholder="AB-123-CD"></div>
+      <div class="form-group"><label>Type</label>
+        <select><option>Semi-remorque</option><option>Porteur 13T</option><option>Petit porteur 11T</option><option>Convoi exceptionnel</option></select>
+      </div>
+      <div class="form-group"><label>Capacité (T)</label><input type="number" placeholder="25"></div>
+      <div class="form-group"><label>Pays</label>
+        <select><option>Belgique (25T)</option><option>France (30T)</option><option>BE+FR</option></select>
+      </div>
+      <div class="form-group"><label>Société</label>
+        <select><option>STB Interne</option><option>Transporteur externe</option></select>
+      </div>
+      <div class="form-group"><label>Chauffeur par défaut</label>
+        <select><option>— Aucun —</option><option>Thomas Vanderberg</option><option>Lucas Martin</option><option>Pierre Dubois</option></select>
+      </div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:20px">
+      <button class="btn btn-ghost" onclick="closeModal('modalVehicle')">Annuler</button>
+      <button class="btn btn-primary" onclick="closeModal('modalVehicle')">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── MODAL: User ── -->
+<div class="overlay" id="modalUser">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Ajouter un utilisateur</div>
+      <button class="close-btn" onclick="closeModal('modalUser')">×</button>
+    </div>
+    <div class="form-grid">
+      <div class="form-group"><label>Prénom</label><input type="text" placeholder="Thomas"></div>
+      <div class="form-group"><label>Nom</label><input type="text" placeholder="Vanderberg"></div>
+      <div class="form-group"><label>Email</label><input type="email" placeholder="t.vanderberg@stb.be"></div>
+      <div class="form-group"><label>Rôle</label>
+        <select><option>Admin</option><option>Affréteur</option><option>Chauffeur</option></select>
+      </div>
+      <div class="form-group"><label>Profil affrètement</label>
+        <select><option>— N/A —</option><option>Semi-remorque</option><option>Porteur</option><option>Convoi exceptionnel</option></select>
+      </div>
+      <div class="form-group"><label>Mot de passe provisoire</label><input type="password" placeholder="••••••••"></div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:20px">
+      <button class="btn btn-ghost" onclick="closeModal('modalUser')">Annuler</button>
+      <button class="btn btn-primary" onclick="closeModal('modalUser')">Créer</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── MODAL: Litige ── -->
+<div class="overlay" id="modalLitige">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">⚠ Litige – OT-1044</div>
+      <button class="close-btn" onclick="closeModal('modalLitige')">×</button>
+    </div>
+    <div style="background:rgba(220,38,38,.06);border:1px solid rgba(220,38,38,.2);border-radius:10px;padding:14px;margin-bottom:20px;font-size:13px">
+      <b style="color:var(--danger)">Signalé par le chauffeur</b> · Jean-Pierre Fontaine · 28/03/2026 à 10:42<br>
+      <span style="color:var(--muted)">Chantier inaccessible – route barrée, impossibilité d'accéder au site de livraison.</span>
+    </div>
+    <div class="form-grid">
+      <div class="form-group full"><label>Type de litige</label>
+        <select><option>Chantier inaccessible</option><option>Refus de marchandise</option><option>Déchets non conformes</option><option>Accident / Avarie</option><option>Autre</option></select>
+      </div>
+      <div class="form-group full"><label>Commentaire affréteur</label>
+        <textarea placeholder="Traitement du litige…"></textarea>
+      </div>
+      <div class="form-group"><label>Action</label>
+        <select><option>Réaffecter à un autre camion</option><option>Reprogrammer demain</option><option>Annuler l'OT</option></select>
+      </div>
+      <div class="form-group"><label>Nouveau chauffeur</label>
+        <select><option>— Aucun —</option><option>Thomas Vanderberg</option><option>Pierre Dubois</option></select>
+      </div>
+    </div>
+    <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border)">
+      <div style="font-size:12px;color:var(--muted);margin-bottom:8px">Preuves (chauffeur)</div>
+      <div style="display:flex;gap:8px">
+        <div style="width:64px;height:64px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:24px">📷</div>
+        <div style="width:64px;height:64px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:24px">📷</div>
+      </div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:20px">
+      <button class="btn btn-ghost" onclick="closeModal('modalLitige')">Annuler</button>
+      <button class="btn btn-primary" onclick="closeModal('modalLitige')">Résoudre le litige</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── MODAL: Profile Settings ── -->
+<div class="overlay" id="modalProfileSettings">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">⚙ Paramètres du profil</div>
+      <button class="close-btn" onclick="closeModal('modalProfileSettings')">×</button>
+    </div>
+    <div style="display:flex;gap:16px;margin-bottom:20px">
+      <div style="width:56px;height:56px;border-radius:50%;background:rgba(200,131,10,.15);color:var(--accent);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;flex-shrink:0" id="psAvatar">M</div>
+      <div><div style="font-size:15px;font-weight:700" id="psName">Marie Dubois</div><div style="font-size:12px;color:var(--muted)" id="psRole">Administrateur</div></div>
+    </div>
+    <div style="border-bottom:1px solid var(--border);margin-bottom:20px;display:flex;gap:0">
+      <button class="ps-tab active" onclick="psTab('info',this)" style="padding:8px 16px;border:none;background:none;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;border-bottom:2px solid var(--accent);color:var(--accent)">Informations</button>
+      <button class="ps-tab" onclick="psTab('password',this)" style="padding:8px 16px;border:none;background:none;font-family:inherit;font-size:13px;font-weight:500;cursor:pointer;border-bottom:2px solid transparent;color:var(--muted)">Mot de passe</button>
+    </div>
+    <div id="ps-info">
+      <div class="form-grid">
+        <div class="form-group"><label>Prénom</label><input type="text" value="Marie"></div>
+        <div class="form-group"><label>Nom</label><input type="text" value="Dubois"></div>
+        <div class="form-group full"><label>Email</label><input type="email" value="m.dubois@stb.be"></div>
+        <div class="form-group full"><label>Téléphone</label><input type="tel" placeholder="+32 470 00 00 00"></div>
+      </div>
+    </div>
+    <div id="ps-password" style="display:none">
+      <div class="form-grid">
+        <div class="form-group full"><label>Mot de passe actuel</label><input type="password" placeholder="••••••••"></div>
+        <div class="form-group"><label>Nouveau mot de passe</label><input type="password" placeholder="••••••••"></div>
+        <div class="form-group"><label>Confirmer</label><input type="password" placeholder="••••••••"></div>
+      </div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:20px">
+      <button class="btn btn-ghost" onclick="closeModal('modalProfileSettings')">Annuler</button>
+      <button class="btn btn-primary" onclick="closeModal('modalProfileSettings')">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── MODAL: Odoo Sync ── -->
+<div class="overlay" id="modalOdooSync">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">🔗 Connexion Odoo</div>
+      <button class="close-btn" onclick="closeModal('modalOdooSync')">×</button>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;padding:12px 16px;background:rgba(22,163,74,.06);border:1px solid rgba(22,163,74,.2);border-radius:10px;margin-bottom:20px">
+      <div style="width:10px;height:10px;border-radius:50%;background:var(--accent3);animation:pulse 2s infinite;flex-shrink:0"></div>
+      <span style="font-size:13px;color:var(--accent3);font-weight:600">Connecté · Dernière sync il y a 2 min</span>
+    </div>
+    <div class="form-grid">
+      <div class="form-group full"><label>URL Odoo</label><input type="url" value="https://stb-materiaux.odoo.com"></div>
+      <div class="form-group"><label>Base de données</label><input type="text" value="stb_prod"></div>
+      <div class="form-group"><label>Utilisateur API</label><input type="text" value="tms_sync@stb.be"></div>
+      <div class="form-group full"><label>Clé API</label><input type="password" value="••••••••••••••••••••"></div>
+      <div class="form-group"><label>Sync automatique</label>
+        <select><option>Toutes les 5 min</option><option>Toutes les 15 min</option><option>Manuelle seulement</option></select>
+      </div>
+      <div class="form-group"><label>Module Odoo</label>
+        <select><option>Inventaire / Livraisons</option><option>TMS natif Odoo</option></select>
+      </div>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:20px">
+      <button class="btn btn-ghost">Tester la connexion</button>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-ghost" onclick="closeModal('modalOdooSync')">Annuler</button>
+        <button class="btn btn-primary" onclick="closeModal('modalOdooSync')">Enregistrer</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  function psTab(tab, btn) {
+    document.getElementById('ps-info').style.display = tab === 'info' ? '' : 'none';
+    document.getElementById('ps-password').style.display = tab === 'password' ? '' : 'none';
+    document.querySelectorAll('.ps-tab').forEach(b => {
+      b.style.borderBottomColor = 'transparent';
+      b.style.color = 'var(--muted)';
+      b.style.fontWeight = '500';
+    });
+    btn.style.borderBottomColor = 'var(--accent)';
+    btn.style.color = 'var(--accent)';
+    btn.style.fontWeight = '600';
+  }
+
+  const settingsMenus = {
+    admin: [
+      { section: 'Profil' },
+      { icon: '✏️', label: 'Modifier mon profil', action: "openModal('modalProfileSettings')" },
+      { icon: '🔑', label: 'Changer mot de passe', action: "openModal('modalProfileSettings')" },
+      { sep: true },
+      { section: 'Administration' },
+      { icon: '🔗', label: 'Connexion Odoo', action: "openModal('modalOdooSync')" },
+      { icon: '👤', label: 'Créer un utilisateur', action: "openModal('modalUser')" },
+      { icon: '🚛', label: 'Créer un véhicule', action: "openModal('modalVehicle')" },
+      { icon: '📋', label: 'Créer un OT', action: "openModal('modalOT')" },
+    ],
+    affreteur: [
+      { section: 'Profil' },
+      { icon: '✏️', label: 'Modifier mon profil', action: "openModal('modalProfileSettings')" },
+      { icon: '🔑', label: 'Changer mot de passe', action: "openModal('modalProfileSettings')" },
+      { sep: true },
+      { section: 'Actions rapides' },
+      { icon: '🚛', label: 'Créer un véhicule', action: "openModal('modalVehicle')" },
+      { icon: '📋', label: 'Créer un OT', action: "openModal('modalOT')" },
+    ],
+    chauffeur: [
+      { section: 'Profil' },
+      { icon: '✏️', label: 'Modifier mon profil', action: "openModal('modalProfileSettings')" },
+      { icon: '🔑', label: 'Changer mot de passe', action: "openModal('modalProfileSettings')" },
+      { icon: '📱', label: 'Paramètres app mobile', action: '' },
+    ],
+  };
+
+  function toggleSettings(e) {
+    e.stopPropagation();
+    const dd = document.getElementById('settingsDropdown');
+    dd.classList.toggle('open');
+  }
+
+  function renderSettingsDropdown(role) {
+    const dd = document.getElementById('settingsDropdown');
+    const items = settingsMenus[role] || [];
+    dd.innerHTML = items.map(i => {
+      if (i.section) return `<div class="settings-section">${i.section}</div>`;
+      if (i.sep) return `<div class="settings-sep"></div>`;
+      return `<div class="settings-item" onclick="${i.action};document.getElementById('settingsDropdown').classList.remove('open')">
+        <span class="si-icon">${i.icon}</span><span>${i.label}</span>
+      </div>`;
+    }).join('');
+  }
+
+  document.addEventListener('click', () => {
+    document.getElementById('settingsDropdown').classList.remove('open');
+  });
+
+  // ── DO EXPAND ──
+  function toggleDO(id) {
+    const row = document.getElementById('exp-' + id);
+    const tog = document.getElementById('tog-' + id);
+    const isOpen = row.style.display !== 'none';
+    row.style.display = isOpen ? 'none' : 'table-row';
+    if (tog) tog.textContent = tog.textContent.replace(isOpen ? '▼' : '▶', isOpen ? '▶' : '▼');
+  }
+
+  const roles = {
+    admin: {
+      name: 'Marie Dubois', label: 'Administrateur', avatar: 'M', color: 'var(--accent)',
+      nav: [
+        { section: 'Tableau de bord' },
+        { id: 'view-dashboard', label: 'Dashboard', icon: '◉', title: 'Tableau de bord' },
+        { section: 'Transport' },
+        { id: 'view-planning', label: 'Planification', icon: '⊞', title: 'Planification OT' },
+        { id: 'view-deliveries', label: 'DO Odoo', icon: '⇄', title: 'Ordres de livraison' },
+        { section: 'Référentiels' },
+        { id: 'view-vehicles', label: 'Véhicules', icon: '🚛', title: 'Parc véhicules' },
+        { id: 'view-users', label: 'Utilisateurs', icon: '👤', title: 'Utilisateurs' },
+      ]
+    },
+    affreteur: {
+      name: 'François Laurent', label: 'Affréteur – Semi', avatar: 'F', color: 'var(--porteur)',
+      nav: [
+        { section: 'Transport' },
+        { id: 'view-planning', label: 'Planification', icon: '⊞', title: 'Planification OT' },
+        { id: 'view-deliveries', label: 'DO Odoo', icon: '⇄', title: 'Ordres de livraison' },
+        { section: 'Référentiels' },
+        { id: 'view-vehicles', label: 'Véhicules', icon: '🚛', title: 'Parc véhicules' },
+      ]
+    },
+    chauffeur: {
+      name: 'Thomas Vanderberg', label: 'Chauffeur', avatar: 'T', color: 'var(--accent3)',
+      nav: [
+        { section: 'Ma journée' },
+        { id: 'view-driver', label: 'Mon itinéraire', icon: '🗺', title: 'Mon itinéraire' },
+      ]
+    }
+  };
+
+  let currentRole = 'admin';
+  let currentView = 'view-dashboard';
+
+  function switchRole(role) {
+    currentRole = role;
+    const r = roles[role];
+    document.getElementById('userName').textContent = r.name;
+    document.getElementById('userRoleLabel').textContent = r.label;
+    const av = document.getElementById('userAvatar');
+    av.textContent = r.avatar;
+    const colorMap = { 'var(--accent)': '232,160,32', 'var(--porteur)': '59,130,246', 'var(--accent3)': '34,201,122' };
+    av.style.background = `rgba(${colorMap[r.color] || '232,160,32'},.2)`;
+    av.style.color = r.color;
+    document.querySelectorAll('.role-btn').forEach(b => {
+      b.classList.toggle('active', b.getAttribute('data-role') === role);
+    });
+    renderNav(role);
+    renderSettingsDropdown(role);
+    const firstView = r.nav.find(n => n.id);
+    if (firstView) switchView(firstView.id);
+  }
+
+  function renderNav(role) {
+    const nav = document.getElementById('navMenu');
+    const r = roles[role];
+    nav.innerHTML = r.nav.map(n => {
+      if (n.section) return `<div class="nav-section">${n.section}</div>`;
+      return `<div class="nav-item" id="nav-${n.id}" onclick="switchView('${n.id}')">
+        <span style="font-size:16px">${n.icon}</span><span>${n.label}</span>
+      </div>`;
+    }).join('');
+  }
+
+  function switchView(viewId) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    const v = document.getElementById(viewId);
+    if (v) v.classList.add('active');
+    currentView = viewId;
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    const ni = document.getElementById('nav-' + viewId);
+    if (ni) ni.classList.add('active');
+    // update page title
+    const r = roles[currentRole];
+    const item = r.nav.find(n => n.id === viewId);
+    document.getElementById('pageTitle').textContent = item ? item.title : '';
+    // update topbar actions
+    const showOT = ['view-dashboard','view-planning','view-deliveries'].includes(viewId) && currentRole !== 'chauffeur';
+    const otBtn = document.querySelector('.topbar-actions .btn-ghost');
+    if (otBtn) otBtn.style.display = showOT ? '' : 'none';
+  }
+
+  // ── MODAL ──
+  function openModal(id) { document.getElementById(id).classList.add('show'); }
+  function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+  document.querySelectorAll('.overlay').forEach(o => o.addEventListener('click', e => { if(e.target === o) o.classList.remove('show'); }));
+
+  // ── DRAG & DROP ──
+  let draggedId = null;
+  function dragStart(e, id) {
+    draggedId = id;
+    document.getElementById(id).classList.add('dragging');
+    e.dataTransfer.effectAllowed = 'move';
+  }
+  function allowDrop(e) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; }
+  function dragEnter(e) { e.currentTarget.classList.add('drag-over'); }
+  function dragLeave(e) { e.currentTarget.classList.remove('drag-over'); }
+  function drop(e, dzId) {
+    e.preventDefault();
+    e.currentTarget.classList.remove('drag-over');
+    if (!draggedId) return;
+    const el = document.getElementById(draggedId);
+    if (!el) return;
+    el.classList.remove('dragging');
+    // clone for drop zone
+    const clone = el.cloneNode(true);
+    clone.style.margin = '4px';
+    clone.style.minWidth = '120px';
+    clone.removeAttribute('ondragstart');
+    clone.setAttribute('draggable', 'true');
+    clone.setAttribute('ondragstart', `dragStart(event,'${draggedId}-clone')`);
+    clone.id = draggedId + '-clone';
+    // remove from pool or previous dz
+    el.remove();
+    document.getElementById(dzId).appendChild(clone);
+    draggedId = null;
+  }
+  document.addEventListener('dragend', () => {
+    document.querySelectorAll('.dragging').forEach(e => e.classList.remove('dragging'));
+    document.querySelectorAll('.drag-over').forEach(e => e.classList.remove('drag-over'));
+  });
+
+  // ── PROFILE TABS ──
+  function switchProfile(type, btn) {
+    document.querySelectorAll('.profile-tab').forEach(b => b.classList.remove('active','semi','porteur','convoi'));
+    btn.classList.add('active', type);
+  }
+
+  // ── INIT ──
+  switchRole('admin');
+</script>
+</body>
+</html>
